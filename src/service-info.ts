@@ -227,7 +227,6 @@ export type ServiceInfo = {
   proomptersNow?: number;
   status?: string;
   config: ReturnType<typeof listConfig>;
-  build: string;
 } & { [f in OpenAIModelFamily]?: OpenAIInfo }
   & { [f in AnthropicModelFamily]?: AnthropicInfo; }
   & { [f in AwsBedrockModelFamily]?: AwsInfo }
@@ -349,7 +348,6 @@ export function buildInfo(baseUrl: string, forAdmin = false): ServiceInfo {
     status,
     ...modelFamilyInfo,
     config: listConfig(),
-    build: process.env.BUILD_INFO || "dev",
   });
 }
 
