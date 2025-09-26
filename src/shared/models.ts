@@ -282,6 +282,7 @@ export const OPENAI_MODEL_FAMILY_MAP: { [regex: string]: OpenAIModelFamily } = {
   "^o3(-\\d{4}-\\d{2}-\\d{2})?$": "o3",
   "^o4-mini(-\\d{4}-\\d{2}-\\d{2})?$": "o4-mini",
   "^codex-mini(-latest|-\d{4}-\d{2}-\d{2})?$": "codex-mini",
+  "^gpt-5-codex(-latest|-\\d{4}-\\d{2}-\\d{2})?$": "gpt5",
 };
 
 export function getOpenAIModelFamily(

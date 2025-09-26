@@ -75,6 +75,8 @@ export const validateContextSize: RequestPreprocessor = async (req) => {
     modelMax = 400000;
   } else if (model.match(/^gpt-5-chat-latest$/)) {
     modelMax = 400000;
+  } else if (model.match(/^gpt-5-codex(-latest|-\d{4}-\d{2}-\d{2})?$/)) {
+    modelMax = 400000;
   } else if (model.match(/^chatgpt-4o/)) {
     modelMax = 128000;
   } else if (model.match(/gpt-4-turbo(-\d{4}-\d{2}-\d{2})?$/)) {
