@@ -7,20 +7,49 @@ import {
   AnthropicChatMessage,
   flattenAnthropicMessages,
 } from "../../../../shared/api-schemas/anthropic";
-import { 
-  MistralAIChatMessage, 
+import {
+  MistralAIChatMessage,
   ContentItem,
-  isMistralVisionModel 
+  isMistralVisionModel
 } from "../../../../shared/api-schemas/mistral-ai";
 import { isGrokVisionModel } from "../../../../shared/api-schemas/xai";
+import { keyPool } from "../../../../shared/key-management";
+import { config } from "../../../../config";
 
 /**
  * Given a request with an already-transformed body, counts the number of
  * tokens and assigns the count to the request.
+ *
+ * If remote token counting is enabled, we temporarily get a key from the pool
+ * to use the remote API, then clear it. The actual key assignment happens
+ * later in the mutators after the request is dequeued.
  */
 export const countPromptTokens: RequestPreprocessor = async (req) => {
   const service = req.outboundApi;
   let result;
+
+  // For remote token counting, temporarily get a key from the pool
+  // We don't permanently assign it - that happens in mutators after dequeue
+  // IMPORTANT: Don't pass req.body here to avoid premature cache fingerprinting
+  // Cache fingerprinting should only happen during actual key assignment in mutators,
+  // after all preprocessing (including model name transformations) is complete
+  let tempKey;
+  const hadKey = !!req.key;
+  if (config.useRemoteTokenCounting && !req.key) {
+    try {
+      tempKey = keyPool.get(req.body.model, req.service, undefined, undefined);
+      req.key = tempKey; // Temporarily assign for token counting
+      req.log.debug(
+        { keyHash: tempKey.hash, service: req.service },
+        "Temporarily assigned key for remote token counting"
+      );
+    } catch (error) {
+      req.log.debug(
+        { error: (error as Error).message },
+        "Could not get key for remote token counting, will use local tokenizer"
+      );
+    }
+  }
 
   switch (service) {
     case "openai": {
@@ -129,4 +158,14 @@ export const countPromptTokens: RequestPreprocessor = async (req) => {
   req.log.debug({ result: result }, "Counted prompt tokens.");
   req.tokenizerInfo = req.tokenizerInfo ?? {};
   req.tokenizerInfo = { ...req.tokenizerInfo, ...result };
+
+  // Clear the temporary key if we assigned one for token counting
+  // The real key will be assigned later in mutators after dequeue
+  if (tempKey && !hadKey) {
+    delete req.key;
+    req.log.debug(
+      { keyHash: tempKey.hash },
+      "Cleared temporary key after token counting"
+    );
+  }
 };
